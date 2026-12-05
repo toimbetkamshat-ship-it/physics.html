@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сиқырлы таңдау — Интерактивті топқа бөлу ойыны</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tone.js for gentle magical sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <!-- Google Fonts: Nunito (full Kazakh Cyrillic support, warm rounded modern look) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FFFDF8',
+                            100: '#FDF6E9',
+                            200: '#F8EBD2',
+                        },
+                        gold: {
+                            300: '#FBD975',
+                            400: '#F6C244',
+                            500: '#E8A825',
+                            600: '#C98A14',
+                        },
+                        cocoa: {
+                            600: '#7D5435',
+                            700: '#5E3B22',
+                            800: '#472B17',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base cream background with subtle warm radial glow */
+        body {
+            background: radial-gradient(circle at 50% 0%, #FFFDF8 0%, #FDF6E9 55%, #F6E9D2 100%);
+            color: #5E3B22;
+            font-family: 'Nunito', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Remove default number input spinners for cleaner golden pills */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Top bar soft elevation */
+        .top-panel {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 30px rgba(138, 92, 42, 0.08), 0 2px 6px rgba(138, 92, 42, 0.04);
+            border: 1.5px solid rgba(246, 194, 68, 0.25);
+        }
+
+        /* Golden rounded input styling */
+        .gold-input {
+            background: linear-gradient(180deg, #FCD972 0%, #F4BA38 100%);
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.65), 0 3px 10px rgba(232, 168, 37, 0.28);
+            border: 2px solid #E8A825;
+            color: #472B17;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .gold-input:focus {
+            outline: none;
+            transform: translateY(-1px);
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.75), 0 0 0 4px rgba(246, 194, 68, 0.35), 0 5px 14px rgba(232, 168, 37, 0.35);
+        }
+
+        /* Golden summary pill */
+        .gold-pill {
+            background: linear-gradient(180deg, #FFF3CE 0%, #FBE29D 100%);
+            border: 2px solid #F0BE4F;
+            color: #472B17;
+            box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.8), 0 2px 8px rgba(232, 168, 37, 0.15);
+        }
+
+        /* Restart button */
+        .restart-btn {
+            background: linear-gradient(180deg, #F9CB53 0%, #E69F1E 100%);
+            color: #472B17;
+            border: 2px solid #D98F14;
+            box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.55), 0 4px 12px rgba(217, 143, 20, 0.32);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.7), 0 7px 18px rgba(217, 143, 20, 0.42);
+            filter: brightness(1.03);
+        }
+        .restart-btn:active {
+            transform: translateY(1px) scale(0.97);
+        }
+
+        /* Magic Card styling */
+        .magic-card {
+            background: linear-gradient(165deg, #FFFFFF 0%, #FFFBF2 100%);
+            border: 2px solid rgba(236, 206, 152, 0.65);
+            box-shadow: 0 8px 20px rgba(125, 84, 53, 0.09), 0 2px 5px rgba(125, 84, 53, 0.04), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease, border-color 0.28s ease, opacity 0.35s ease, filter 0.35s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        /* Subtle glossy sheen on hover */
+        .magic-card::before {
+            content: '';
+            position: absolute;
+            top: -100%;
+            left: -60%;
+            width: 60%;
+            height: 260%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+            transform: rotate(25deg);
+            transition: left 0.65s ease;
+            pointer-events: none;
+        }
+
+        .magic-card:not(.is-used):hover {
+            transform: translateY(-6px) scale(1.035);
+            border-color: #F4BA38;
+            box-shadow: 0 14px 28px rgba(232, 168, 37, 0.24), 0 4px 10px rgba(125, 84, 53, 0.08);
+        }
+
+        .magic-card:not(.is-used):hover::before {
+            left: 140%;
+        }
+
+        .magic-card:not(.is-used):active {
+            transform: scale(0.96);
+        }
+
+        /* Active opening animation */
+        .magic-card.is-opening {
+            transform: scale(1.12) !important;
+            border-color: #F4BA38 !important;
+            box-shadow: 0 0 32px rgba(246, 194, 68, 0.75) !important;
+            z-index: 20;
+        }
+
+        /* Used / Already chosen card state */
+        .magic-card.is-used {
+            background: #F2EAE0;
+            border-color: rgba(190, 170, 146, 0.45);
+            box-shadow: inset 0 2px 6px rgba(94, 59, 34, 0.08);
+            opacity: 0.42;
+            filter: grayscale(0.75);
+            cursor: not-allowed;
+            pointer-events: none;
+            transform: scale(0.97);
+        }
+
+        /* 3D Illustration gentle float on hover */
+        .magic-card:not(.is-used):hover .card-art {
+            transform: scale(1.08) translateY(-2px);
+        }
+        .card-art {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 6px 8px rgba(94, 59, 34, 0.16));
+        }
+
+        /* Card entrance stagger animation */
+        @keyframes cardPopIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.86) translateY(14px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .card-animate-in {
+            animation: cardPopIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        }
+
+        /* Modal backdrop & glow */
+        .modal-backdrop {
+            background: rgba(56, 34, 16, 0.48);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+        }
+        .modal-backdrop.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Modal card */
+        .modal-box {
+            background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, #FFF9EB 68%, #FBEED0 100%);
+            border: 3px solid #F5C34B;
+            box-shadow: 0 25px 70px rgba(68, 39, 14, 0.35), 0 0 60px rgba(248, 200, 80, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+            transform: scale(0.82) translateY(20px);
+            opacity: 0;
+            transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.28s ease;
+        }
+        .modal-backdrop.is-open .modal-box {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        /* Ambient golden halo behind modal */
+        @keyframes haloPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.55; }
+            50% { transform: translate(-50%, -50%) scale(1.12); opacity: 0.85; }
+        }
+        .modal-halo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: min(88vw, 640px);
+            height: min(88vw, 640px);
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(252, 212, 98, 0.55) 0%, rgba(252, 212, 98, 0.15) 45%, transparent 70%);
+            pointer-events: none;
+            animation: haloPulse 3.2s ease-in-out infinite;
+        }
+
+        /* Floating sparkle particles */
+        @keyframes sparkleFloat {
+            0% {
+                transform: translateY(0) scale(0.4) rotate(0deg);
+                opacity: 0;
+            }
+            25% {
+                opacity: 1;
+            }
+            75% {
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(-48px) scale(1.15) rotate(140deg);
+                opacity: 0;
+            }
+        }
+        .sparkle-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: sparkleFloat var(--dur, 2.6s) ease-in-out infinite;
+            animation-delay: var(--delay, 0s);
+        }
+
+        /* Group number badge inside modal */
+        .group-badge {
+            background: linear-gradient(180deg, #FCD86E 0%, #F1B02B 100%);
+            border: 3px solid #E09914;
+            box-shadow: 0 10px 24px rgba(224, 153, 20, 0.35), inset 0 3px 4px rgba(255, 255, 255, 0.7);
+            color: #472B17;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Main 16:9-friendly centered stage container -->
+    <div class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 flex-1 flex flex-col">
+
+        <!-- TOP SETTINGS PANEL -->
+        <header class="top-panel rounded-3xl px-4 sm:px-7 py-3 sm:py-4 mb-4 sm:mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-5">
+
+                <!-- 1. Топ саны -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <label for="groupCountInput" class="text-base sm:text-lg lg:text-xl font-extrabold text-cocoa-700 whitespace-nowrap">
+                        Топ саны:
+                    </label>
+                    <input
+                        id="groupCountInput"
+                        type="number"
+                        min="1"
+                        max="20"
+                        value="4"
+                        aria-label="Топ саны"
+                        class="gold-input w-16 sm:w-20 h-11 sm:h-12 rounded-2xl text-center text-xl sm:text-2xl font-black"
+                    />
+                </div>
+
+                <!-- 2. Әр топта -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <label for="perGroupInput" class="text-base sm:text-lg lg:text-xl font-extrabold text-cocoa-700 whitespace-nowrap">
+                        Әр топта:
+                    </label>
+                    <input
+                        id="perGroupInput"
+                        type="number"
+                        min="1"
+                        max="20"
+                        value="5"
+                        aria-label="Әр топтағы оқушы саны"
+                        class="gold-input w-16 sm:w-20 h-11 sm:h-12 rounded-2xl text-center text-xl sm:text-2xl font-black"
+                    />
+                </div>
+
+                <!-- 3. Жалпы -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <span class="text-base sm:text-lg lg:text-xl font-extrabold text-cocoa-700 whitespace-nowrap">
+                        Жалпы:
+                    </span>
+                    <div
+                        id="totalStudentsDisplay"
+                        class="gold-pill px-4 sm:px-5 h-11 sm:h-12 rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black whitespace-nowrap"
+                    >
+                        20 оқушы
+                    </div>
+                </div>
+
+                <!-- 4. Қайта бастау -->
+                <button
+                    id="restartBtn"
+                    type="button"
+                    class="restart-btn px-5 sm:px-7 h-11 sm:h-12 rounded-2xl flex items-center justify-center gap-2 text-base sm:text-lg font-extrabold whitespace-nowrap cursor-pointer"
+                >
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                        <polyline points="21 3 21 9 15 9"/>
+                    </svg>
+                    <span>Қайта бастау</span>
+                </button>
+
+            </div>
+        </header>
+
+        <!-- INSTRUCTION SUBTITLE -->
+        <div class="text-center mb-4 sm:mb-5 px-2">
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-cocoa-800 tracking-tight inline-flex items-center justify-center gap-2.5 flex-wrap">
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 text-gold-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
+                </svg>
+                <span>Сиқырлы суретті басып, өз тобыңды анықта!</span>
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 text-gold-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
+                </svg>
+            </h1>
+        </div>
+
+        <!-- MAIN CARDS GRID -->
+        <main class="flex-1 flex items-start justify-center pb-4">
+            <div
+                id="cardsGrid"
+                class="w-full grid gap-3 sm:gap-4 lg:gap-5"
+            >
+                <!-- Cards will be dynamically rendered here -->
+            </div>
+        </main>
+
+    </div>
+
+    <!-- RESULT MODAL (Strictly Group Number + Psychological Affirmation + Close button) -->
+    <div
+        id="resultModal"
+        class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalGroupNumber"
+    >
+        <!-- Soft Golden Glow Halo -->
+        <div class="modal-halo"></div>
+
+        <!-- Floating Sparkles Container -->
+        <div id="sparklesContainer" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
+
+        <!-- Modal Box -->
+        <div class="modal-box relative w-full max-w-xl sm:max-w-2xl rounded-[2rem] px-6 sm:px-12 py-10 sm:py-14 text-center z-10">
+
+            <!-- Small Close Button -->
+            <button
+                id="closeModalBtn"
+                type="button"
+                aria-label="Жабу"
+                class="absolute top-4 right-4 sm:top-5 sm:right-5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-cream-200/90 hover:bg-gold-300 text-cocoa-700 hover:text-cocoa-800 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-sm"
+            >
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <!-- 1. ТОП НӨМІРІ -->
+            <div class="flex justify-center mb-7 sm:mb-9">
+                <div
+                    id="modalGroupNumber"
+                    class="group-badge px-10 sm:px-14 py-3.5 sm:py-5 rounded-3xl text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight"
+                >
+                    1-топ
+                </div>
+            </div>
+
+            <!-- 2. ПСИХОЛОГИЯЛЫҚ АХУАЛ СӨЗІ -->
+            <p
+                id="modalAffirmation"
+                class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-cocoa-800 leading-snug sm:leading-snug px-2"
+            >
+                Сенің қолыңнан бәрі келеді! Бүгінгі сабақта өзіңе сенімді бол!
+            </p>
+
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================
+         * «СИҚЫРЛЫ ТАҢДАУ» — ИНТЕРАКТИВТІ ТОПҚА БӨЛУ ОЙЫНЫ
+         * ============================================================
+         */
+
+        // 1. Psychological affirmations directed personally to each student
+        const AFFIRMATIONS = [
+            "Сен ақылдысың! Бүгінгі сабақта өз қабілетіңді көрсет!",
+            "Сенің қолыңнан бәрі келеді! Өзіңе сен!",
+            "Сен ерекше жансың! Әрқашан алға ұмтыл!",
+            "Бүгінгі күнің сәттілікке толы болсын!",
+            "Сен батылсың! Қателесуден қорықпа!",
+            "Сен өте таланттысың! Білімге құштар бол!",
+            "Сенің әрбір жетістігің маңызды!",
+            "Бүгін сен үшін жаңа мүмкіндіктер күні!",
+            "Сен биік белестерді бағындыра аласың!",
+            "Күлімде! Бүгін сені қызықты жаңалықтар күтеді!",
+            "Сен өзіңе сенсең, көп жетістікке жетесің!",
+            "Білім алудан жалықпа! Сенің болашағың жарқын!",
+            "Сенің ойың маңызды, пікірің құнды!",
+            "Бүгінгі сабақта белсенділігіңмен ерекшелен!",
+            "Сенің бойыңда үлкен мүмкіндіктер бар!",
+            "Сенің ізденісің міндетті түрде жемісін береді!",
+            "Сен мейірімді әрі ұқыптысың! Бүгін бәрі тамаша болады!",
+            "Сенің шығармашылық ойың таңғаларлық!",
+            "Алға бас! Сенің әр қадамың жетістікке жетелейді!",
+            "Сен нағыз көшбасшы бола аласың! Батыл бол!",
+            "Сенің күлкің айналаңа шуақ сыйлайды!",
+            "Бүгінгі сабақта сені тамаша нәтиже күтіп тұр!",
+            "Сен қиындықты оңай жеңе аласың! Өзіңе сенімді бол!",
+            "Сенің білімге деген ынтаң өте жоғары!",
+            "Сенің еңбегің әрқашан жоғары бағаланады!",
+            "Сен жарқыраған жұлдыздай ерекшесің!",
+            "Бүгін сен өзіңнің ең үздік қырыңды көрсетесің!",
+            "Сенің ой-өрісің кең, мақсатың айқын!",
+            "Сен армандарыңа міндетті түрде жетесің!",
+            "Бүгінгі сабақ саған қуаныш пен шабыт сыйласын!"
+        ];
+
+        // 2. Twenty bespoke 3D-cartoon-style SVG illustrations
+        // Each returns a self-contained SVG with unique gradient IDs per card index
+        function getMagicIllustration(iconIndex, uid) {
+            const p = `g${uid}_`;
+            const icons = [
+                // 0: Сиқырлы қалпақ (Magic Hat)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}hat" cx="35%" cy="25%" r="75%">
+                            <stop offset="0%" stop-color="#8B68F7"/>
+                            <stop offset="55%" stop-color="#5332B8"/>
+                            <stop offset="100%" stop-color="#2D1674"/>
+                        </radialGradient>
+                        <linearGradient id="${p}band" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#FFE07D"/>
+                            <stop offset="50%" stop-color="#F5B324"/>
+                            <stop offset="100%" stop-color="#C97E0B"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="60" cy="92" rx="46" ry="15" fill="url(#${p}hat)"/>
+                    <ellipse cx="60" cy="89" rx="42" ry="11" fill="#6D49DB" opacity="0.5"/>
+                    <path d="M30 88 C36 52, 48 22, 74 16 C66 34, 72 52, 90 88 Z" fill="url(#${p}hat)"/>
+                    <path d="M34 80 Q60 90 86 80 L88 89 Q60 99 32 89 Z" fill="url(#${p}band)"/>
+                    <polygon points="59,42 62,50 70,50 64,55 66,63 59,58 52,63 54,55 48,50 56,50" fill="#FFE07D"/>
+                    <circle cx="44" cy="64" r="3" fill="#FFF3B0"/>
+                    <circle cx="75" cy="40" r="2.5" fill="#FFF3B0"/>
+                    <ellipse cx="52" cy="45" rx="4" ry="10" transform="rotate(18 52 45)" fill="#FFFFFF" opacity="0.22"/>
+                </svg>`,
+
+                // 1: Үкі (Cute 3D Owl)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}body" cx="35%" cy="25%" r="75%">
+                            <stop offset="0%" stop-color="#C98D57"/>
+                            <stop offset="65%" stop-color="#965B2E"/>
+                            <stop offset="100%" stop-color="#613616"/>
+                        </radialGradient>
+                        <radialGradient id="${p}belly" cx="50%" cy="35%" r="65%">
+                            <stop offset="0%" stop-color="#FFF5E1"/>
+                            <stop offset="100%" stop-color="#E7C89E"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M34 36 L26 20 L48 28 Z" fill="#8A5026"/>
+                    <path d="M86 36 L94 20 L72 28 Z" fill="#8A5026"/>
+                    <ellipse cx="60" cy="66" rx="34" ry="38" fill="url(#${p}body)"/>
+                    <ellipse cx="26" cy="68" rx="9" ry="20" transform="rotate(14 26 68)" fill="#7A441D"/>
+                    <ellipse cx="94" cy="68" rx="9" ry="20" transform="rotate(-14 94 68)" fill="#7A441D"/>
+                    <ellipse cx="60" cy="77" rx="22" ry="22" fill="url(#${p}belly)"/>
+                    <circle cx="46" cy="52" r="14" fill="#FFF9EE" stroke="#7A441D" stroke-width="2.5"/>
+                    <circle cx="74" cy="52" r="14" fill="#FFF9EE" stroke="#7A441D" stroke-width="2.5"/>
+                    <circle cx="47" cy="52" r="7.5" fill="#2E1C10"/>
+                    <circle cx="73" cy="52" r="7.5" fill="#2E1C10"/>
+                    <circle cx="44.5" cy="49" r="3" fill="#FFFFFF"/>
+                    <circle cx="70.5" cy="49" r="3" fill="#FFFFFF"/>
+                    <polygon points="60,57 53,65 67,65" fill="#F6AE2D"/>
+                    <ellipse cx="48" cy="103" rx="7" ry="4" fill="#F6AE2D"/>
+                    <ellipse cx="72" cy="103" rx="7" ry="4" fill="#F6AE2D"/>
+                </svg>`,
+
+                // 2: Қалқан (Golden & Blue Shield)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}rim" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFE78C"/>
+                            <stop offset="50%" stop-color="#F2B029"/>
+                            <stop offset="100%" stop-color="#B87209"/>
+                        </linearGradient>
+                        <radialGradient id="${p}in" cx="35%" cy="25%" r="75%">
+                            <stop offset="0%" stop-color="#60B8FF"/>
+                            <stop offset="60%" stop-color="#2570D8"/>
+                            <stop offset="100%" stop-color="#143D8A"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M60 14 L98 28 V58 C98 84, 78 99, 60 107 C42 99, 22 84, 22 58 V28 Z" fill="url(#${p}rim)"/>
+                    <path d="M60 22 L90 33 V57 C90 79, 74 91, 60 98 C46 91, 30 79, 30 57 V33 Z" fill="url(#${p}in)"/>
+                    <path d="M60 22 L90 33 V57 C90 79, 74 91, 60 98 Z" fill="#102C68" opacity="0.22"/>
+                    <polygon points="60,40 65,53 79,53 68,61 72,74 60,66 48,74 52,61 41,53 55,53" fill="url(#${p}rim)"/>
+                    <ellipse cx="42" cy="40" rx="5" ry="12" transform="rotate(15 42 40)" fill="#FFFFFF" opacity="0.35"/>
+                </svg>`,
+
+                // 3: Жалын (3D Cartoon Flame)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}out" cx="45%" cy="65%" r="65%">
+                            <stop offset="0%" stop-color="#FFAE34"/>
+                            <stop offset="55%" stop-color="#FF5E2B"/>
+                            <stop offset="100%" stop-color="#C72414"/>
+                        </radialGradient>
+                        <radialGradient id="${p}core" cx="50%" cy="70%" r="55%">
+                            <stop offset="0%" stop-color="#FFFCE0"/>
+                            <stop offset="60%" stop-color="#FFE052"/>
+                            <stop offset="100%" stop-color="#FF9524"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M62 14 C78 36, 94 50, 92 73 C90 93, 76 104, 60 104 C42 104, 28 92, 28 72 C28 54, 40 43, 46 31 C47 41, 52 44, 54 44 C51 31, 55 21, 62 14 Z" fill="url(#${p}out)"/>
+                    <path d="M60 44 C70 58, 77 67, 76 80 C75 92, 68 99, 60 99 C50 99, 44 91, 44 79 C44 68, 52 57, 60 44 Z" fill="url(#${p}core)"/>
+                    <ellipse cx="46" cy="68" rx="4" ry="10" transform="rotate(-12 46 68)" fill="#FFFFFF" opacity="0.3"/>
+                </svg>`,
+
+                // 4: Сиқырлы таяқша (Magic Wand)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}stick" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#A66CFF"/>
+                            <stop offset="100%" stop-color="#5628B0"/>
+                        </linearGradient>
+                        <radialGradient id="${p}star" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#FFF7B2"/>
+                            <stop offset="55%" stop-color="#FBC531"/>
+                            <stop offset="100%" stop-color="#D4840B"/>
+                        </radialGradient>
+                    </defs>
+                    <rect x="20" y="64" width="66" height="12" rx="6" transform="rotate(-45 53 70)" fill="url(#${p}stick)"/>
+                    <polygon points="78,18 85,35 104,36 89,48 94,66 78,56 62,66 67,48 52,36 71,35" fill="url(#${p}star)"/>
+                    <circle cx="44" cy="30" r="4" fill="#FFE07D"/>
+                    <circle cx="96" cy="72" r="3.5" fill="#FFE07D"/>
+                    <circle cx="34" cy="48" r="2.8" fill="#FF92C2"/>
+                    <circle cx="74" cy="34" r="4" fill="#FFFFFF" opacity="0.65"/>
+                </svg>`,
+
+                // 5: Зертханалық сынауық (Magic Potion Flask)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}liq" cx="35%" cy="35%" r="75%">
+                            <stop offset="0%" stop-color="#7CF7D4"/>
+                            <stop offset="55%" stop-color="#1EC49C"/>
+                            <stop offset="100%" stop-color="#0E7C66"/>
+                        </radialGradient>
+                        <linearGradient id="${p}glass" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.75"/>
+                            <stop offset="50%" stop-color="#E4F4FF" stop-opacity="0.35"/>
+                            <stop offset="100%" stop-color="#B9DEFF" stop-opacity="0.65"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="51" y="14" width="18" height="14" rx="4" fill="#C98448"/>
+                    <rect x="46" y="24" width="28" height="9" rx="4.5" fill="#DDF0FF" stroke="#8EBCE0" stroke-width="2"/>
+                    <path d="M51 32 V48 L28 84 C23 93, 29 104, 40 104 H80 C91 104, 97 93, 92 84 L69 48 V32 Z" fill="url(#${p}glass)" stroke="#92C1E6" stroke-width="2.5"/>
+                    <path d="M39 67 L31 82 C27 90, 32 99, 41 99 H79 C88 99, 93 90, 89 82 L81 67 Q60 73 39 67 Z" fill="url(#${p}liq)"/>
+                    <circle cx="52" cy="84" r="4.5" fill="#C9FFF0" opacity="0.8"/>
+                    <circle cx="68" cy="79" r="3" fill="#C9FFF0" opacity="0.8"/>
+                    <circle cx="62" cy="56" r="3.5" fill="#7CF7D4" opacity="0.85"/>
+                    <path d="M44 58 L35 76" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+                </svg>`,
+
+                // 6: Жұлдыз (3D Golden Star)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}st" cx="38%" cy="30%" r="72%">
+                            <stop offset="0%" stop-color="#FFF9C4"/>
+                            <stop offset="48%" stop-color="#FFD038"/>
+                            <stop offset="85%" stop-color="#F29B11"/>
+                            <stop offset="100%" stop-color="#C86D05"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M60 14 L73 42 L104 46 L81 67 L87 98 L60 83 L33 98 L39 67 L16 46 L47 42 Z" fill="url(#${p}st)" stroke="#E38B0C" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="51" cy="57" r="3.8" fill="#5E3512"/>
+                    <circle cx="69" cy="57" r="3.8" fill="#5E3512"/>
+                    <path d="M54 66 Q60 72 66 66" fill="none" stroke="#5E3512" stroke-width="3" stroke-linecap="round"/>
+                    <ellipse cx="49" cy="40" rx="6" ry="3.5" transform="rotate(-25 49 40)" fill="#FFFFFF" opacity="0.65"/>
+                </svg>`,
+
+                // 7: Жүрек (3D Glossy Heart)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}hrt" cx="35%" cy="28%" r="72%">
+                            <stop offset="0%" stop-color="#FF9BB8"/>
+                            <stop offset="45%" stop-color="#F23B6B"/>
+                            <stop offset="100%" stop-color="#A8103B"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M60 100 C56 97, 20 73, 20 46 C20 29, 33 18, 47 18 C54 18, 58 22, 60 27 C62 22, 66 18, 73 18 C87 18, 100 29, 100 46 C100 73, 64 97, 60 100 Z" fill="url(#${p}hrt)"/>
+                    <ellipse cx="39" cy="36" rx="9" ry="5.5" transform="rotate(-32 39 36)" fill="#FFFFFF" opacity="0.55"/>
+                    <circle cx="32" cy="47" r="2.8" fill="#FFFFFF" opacity="0.45"/>
+                </svg>`,
+
+                // 8: Тәж (Royal 3D Crown)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}cr" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#FFF099"/>
+                            <stop offset="50%" stop-color="#F6B92B"/>
+                            <stop offset="100%" stop-color="#C67B0A"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M20 84 L16 40 L42 58 L60 26 L78 58 L104 40 L100 84 Z" fill="url(#${p}cr)" stroke="#BD7108" stroke-width="2" stroke-linejoin="round"/>
+                    <rect x="20" y="80" width="80" height="14" rx="6" fill="#E39714"/>
+                    <circle cx="16" cy="37" r="6" fill="#FFE680"/>
+                    <circle cx="60" cy="23" r="7" fill="#FFE680"/>
+                    <circle cx="104" cy="37" r="6" fill="#FFE680"/>
+                    <circle cx="60" cy="66" r="7" fill="#F23B6B" stroke="#FFF2B2" stroke-width="2"/>
+                    <circle cx="38" cy="70" r="5" fill="#3B9EFF" stroke="#FFF2B2" stroke-width="1.8"/>
+                    <circle cx="82" cy="70" r="5" fill="#3B9EFF" stroke="#FFF2B2" stroke-width="1.8"/>
+                </svg>`,
+
+                // 9: Көбелек (Magical 3D Butterfly)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}w1" cx="35%" cy="30%" r="75%">
+                            <stop offset="0%" stop-color="#FF9EE5"/>
+                            <stop offset="55%" stop-color="#D84CE6"/>
+                            <stop offset="100%" stop-color="#7B20A8"/>
+                        </radialGradient>
+                        <radialGradient id="${p}w2" cx="40%" cy="30%" r="75%">
+                            <stop offset="0%" stop-color="#8DF0FF"/>
+                            <stop offset="60%" stop-color="#37A2F5"/>
+                            <stop offset="100%" stop-color="#1E55B8"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="37" cy="46" rx="23" ry="18" transform="rotate(-24 37 46)" fill="url(#${p}w1)"/>
+                    <ellipse cx="83" cy="46" rx="23" ry="18" transform="rotate(24 83 46)" fill="url(#${p}w1)"/>
+                    <ellipse cx="42" cy="74" rx="17" ry="14" transform="rotate(20 42 74)" fill="url(#${p}w2)"/>
+                    <ellipse cx="78" cy="74" rx="17" ry="14" transform="rotate(-20 78 74)" fill="url(#${p}w2)"/>
+                    <circle cx="34" cy="45" r="5.5" fill="#FFF3B0" opacity="0.85"/>
+                    <circle cx="86" cy="45" r="5.5" fill="#FFF3B0" opacity="0.85"/>
+                    <rect x="55" y="34" width="10" height="52" rx="5" fill="#522B6B"/>
+                    <path d="M57 35 Q48 20 42 24" fill="none" stroke="#522B6B" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M63 35 Q72 20 78 24" fill="none" stroke="#522B6B" stroke-width="3" stroke-linecap="round"/>
+                </svg>`,
+
+                // 10: Ай (Golden Crescent Moon)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}mn" cx="30%" cy="30%" r="75%">
+                            <stop offset="0%" stop-color="#FFF9C4"/>
+                            <stop offset="55%" stop-color="#FBD046"/>
+                            <stop offset="100%" stop-color="#D98B0F"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M72 20 C44 20, 24 41, 24 64 C24 88, 45 104, 70 104 C85 104, 96 97, 102 88 C86 92, 68 83, 64 64 C60 45, 70 28, 86 22 C81 20.5, 77 20, 72 20 Z" fill="url(#${p}mn)"/>
+                    <polygon points="84,36 86,42 92,44 86,46 84,52 82,46 76,44 82,42" fill="#FFE680"/>
+                    <circle cx="94" cy="60" r="3.5" fill="#FFE680"/>
+                    <ellipse cx="44" cy="44" rx="5" ry="11" transform="rotate(24 44 44)" fill="#FFFFFF" opacity="0.45"/>
+                </svg>`,
+
+                // 11: Күн (Radiant 3D Sun)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}sn" cx="36%" cy="32%" r="70%">
+                            <stop offset="0%" stop-color="#FFF9B8"/>
+                            <stop offset="52%" stop-color="#FFC72C"/>
+                            <stop offset="100%" stop-color="#EB7A14"/>
+                        </radialGradient>
+                    </defs>
+                    <g stroke="#F9A825" stroke-width="7" stroke-linecap="round">
+                        <line x1="60" y1="12" x2="60" y2="23"/>
+                        <line x1="60" y1="97" x2="60" y2="108"/>
+                        <line x1="12" y1="60" x2="23" y2="60"/>
+                        <line x1="97" y1="60" x2="108" y2="60"/>
+                        <line x1="26" y1="26" x2="34" y2="34"/>
+                        <line x1="86" y1="86" x2="94" y2="94"/>
+                        <line x1="94" y1="26" x2="86" y2="34"/>
+                        <line x1="34" y1="86" x2="26" y2="94"/>
+                    </g>
+                    <circle cx="60" cy="60" r="29" fill="url(#${p}sn)"/>
+                    <circle cx="51" cy="56" r="3.3" fill="#6E3B0E"/>
+                    <circle cx="69" cy="56" r="3.3" fill="#6E3B0E"/>
+                    <path d="M53 65 Q60 72 67 65" fill="none" stroke="#6E3B0E" stroke-width="3" stroke-linecap="round"/>
+                    <ellipse cx="49" cy="44" rx="7" ry="4" transform="rotate(-25 49 44)" fill="#FFFFFF" opacity="0.55"/>
+                </svg>`,
+
+                // 12: Гауһар (Sparkling 3D Diamond)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}dm" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#D4FAFF"/>
+                            <stop offset="45%" stop-color="#53D2FF"/>
+                            <stop offset="100%" stop-color="#1A75E8"/>
+                        </linearGradient>
+                    </defs>
+                    <polygon points="34,24 86,24 104,48 60,102 16,48" fill="url(#${p}dm)"/>
+                    <polygon points="34,24 86,24 76,48 44,48" fill="#BDF5FF" opacity="0.85"/>
+                    <polygon points="44,48 76,48 60,102" fill="#3AB5F5" opacity="0.7"/>
+                    <polygon points="16,48 44,48 60,102" fill="#1868CF" opacity="0.35"/>
+                    <polygon points="86,24 104,48 76,48" fill="#7CE4FF" opacity="0.6"/>
+                    <polygon points="28,36 30,42 36,44 30,46 28,52 26,46 20,44 26,42" fill="#FFFFFF"/>
+                </svg>`,
+
+                // 13: Хат (Sealed Magical Letter)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}env" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#FFFDF5"/>
+                            <stop offset="100%" stop-color="#F2DFC0"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="16" y="30" width="88" height="62" rx="11" fill="url(#${p}env)" stroke="#D9B682" stroke-width="2.5"/>
+                    <path d="M18 34 L60 66 L102 34" fill="none" stroke="#D9B682" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M18 88 L46 62 M102 88 L74 62" stroke="#E6C99E" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="60" cy="64" r="12" fill="#E63956"/>
+                    <circle cx="60" cy="64" r="8.5" fill="#FF5C77"/>
+                    <polygon points="60,58 62,62 66,62 63,65 64,69 60,66.5 56,69 57,65 54,62 58,62" fill="#FFE699"/>
+                </svg>`,
+
+                // 14: Ойыншық пойыз (Cute 3D Toy Train)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}tr" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#FF7866"/>
+                            <stop offset="100%" stop-color="#D43025"/>
+                        </linearGradient>
+                        <linearGradient id="${p}cb" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#5EC3FF"/>
+                            <stop offset="100%" stop-color="#227AD6"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="76" cy="24" r="6" fill="#E8F4FF"/>
+                    <circle cx="86" cy="18" r="8" fill="#FFFFFF"/>
+                    <rect x="70" y="34" width="13" height="20" rx="3" fill="#F4B936"/>
+                    <rect x="22" y="34" width="34" height="46" rx="7" fill="url(#${p}cb)"/>
+                    <rect x="28" y="42" width="22" height="16" rx="4" fill="#FFF7D6"/>
+                    <rect x="48" y="50" width="46" height="30" rx="8" fill="url(#${p}tr)"/>
+                    <polygon points="94,76 105,84 94,84" fill="#F4B936"/>
+                    <rect x="20" y="76" width="76" height="8" rx="4" fill="#4A2E19"/>
+                    <circle cx="36" cy="88" r="11" fill="#F6C244" stroke="#5E3B22" stroke-width="3"/>
+                    <circle cx="64" cy="89" r="9.5" fill="#F6C244" stroke="#5E3B22" stroke-width="3"/>
+                    <circle cx="84" cy="89" r="9.5" fill="#F6C244" stroke="#5E3B22" stroke-width="3"/>
+                </svg>`,
+
+                // 15: Сиқыршы (Cute 3D Wizard Character)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}face" cx="40%" cy="35%" r="70%">
+                            <stop offset="0%" stop-color="#FFE4C9"/>
+                            <stop offset="100%" stop-color="#F2B88C"/>
+                        </radialGradient>
+                        <linearGradient id="${p}robe" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#6950E8"/>
+                            <stop offset="100%" stop-color="#37229C"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M30 104 C32 82, 44 74, 60 74 C76 74, 88 82, 90 104 Z" fill="url(#${p}robe)"/>
+                    <circle cx="60" cy="60" r="21" fill="url(#${p}face)"/>
+                    <path d="M44 68 C46 86, 54 92, 60 94 C66 92, 74 86, 76 68 Q60 76 44 68 Z" fill="#FFFFFF"/>
+                    <circle cx="52" cy="58" r="3.2" fill="#3B2314"/>
+                    <circle cx="68" cy="58" r="3.2" fill="#3B2314"/>
+                    <ellipse cx="60" cy="46" rx="30" ry="8" fill="#4B34C2"/>
+                    <path d="M38 45 L58 14 L82 45 Z" fill="url(#${p}robe)"/>
+                    <polygon points="60,26 62,31 67,31 63,34 64,39 60,36 56,39 57,34 53,31 58,31" fill="#FFE07D"/>
+                </svg>`,
+
+                // 16: Ертегі кейіпкері / Пері (Cute 3D Fairy)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="${p}fdr" cx="40%" cy="30%" r="75%">
+                            <stop offset="0%" stop-color="#FF9CC8"/>
+                            <stop offset="100%" stop-color="#E3448B"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="32" cy="62" rx="18" ry="12" transform="rotate(-24 32 62)" fill="#B5F2FF" opacity="0.85"/>
+                    <ellipse cx="88" cy="62" rx="18" ry="12" transform="rotate(24 88 62)" fill="#B5F2FF" opacity="0.85"/>
+                    <path d="M40 102 L50 68 H70 L80 102 Z" fill="url(#${p}fdr)"/>
+                    <circle cx="60" cy="48" r="20" fill="#FFE2C8"/>
+                    <path d="M40 46 C40 28, 80 28, 80 46 C72 38, 48 38, 40 46 Z" fill="#F5A623"/>
+                    <circle cx="60" cy="24" r="9" fill="#F5A623"/>
+                    <circle cx="53" cy="50" r="3" fill="#472B17"/>
+                    <circle cx="67" cy="50" r="3" fill="#472B17"/>
+                    <path d="M55 57 Q60 61 65 57" fill="none" stroke="#C94A6A" stroke-width="2.5" stroke-linecap="round"/>
+                    <polygon points="60,15 62,20 67,20 63,23 64,28 60,25 56,28 57,23 53,20 58,20" fill="#FFE07D"/>
+                </svg>`,
+
+                // 17: Сиқырлы кітап (Magic Spellbook)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}bk" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#3FC79A"/>
+                            <stop offset="100%" stop-color="#177D5B"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="24" y="20" width="72" height="82" rx="10" fill="url(#${p}bk)"/>
+                    <rect x="24" y="20" width="14" height="82" rx="6" fill="#125C43"/>
+                    <rect x="36" y="88" width="56" height="10" rx="4" fill="#FFF7E3"/>
+                    <rect x="44" y="30" width="42" height="50" rx="6" fill="none" stroke="#FFE07D" stroke-width="2.5"/>
+                    <polygon points="65,42 68,51 77,51 70,56 72,65 65,60 58,65 60,56 53,51 62,51" fill="#FFE07D"/>
+                </svg>`,
+
+                // 18: Сиқырлы кілт (Golden Magic Key)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}ky" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFF2A6"/>
+                            <stop offset="50%" stop-color="#F6B92B"/>
+                            <stop offset="100%" stop-color="#BD750A"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="42" cy="46" r="22" fill="none" stroke="url(#${p}ky)" stroke-width="11"/>
+                    <rect x="56" y="54" width="46" height="11" rx="5" transform="rotate(35 60 60)" fill="url(#${p}ky)"/>
+                    <rect x="76" y="72" width="9" height="16" rx="4" transform="rotate(35 80 80)" fill="url(#${p}ky)"/>
+                    <rect x="88" y="80" width="9" height="13" rx="4" transform="rotate(35 92 86)" fill="url(#${p}ky)"/>
+                    <circle cx="42" cy="46" r="6" fill="#53D2FF"/>
+                </svg>`,
+
+                // 19: Құмсағат (Magical Hourglass)
+                `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="${p}hg" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#FCD972"/>
+                            <stop offset="50%" stop-color="#E59B1A"/>
+                            <stop offset="100%" stop-color="#B06C09"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="28" y="18" width="64" height="10" rx="5" fill="url(#${p}hg)"/>
+                    <rect x="28" y="92" width="64" height="10" rx="5" fill="url(#${p}hg)"/>
+                    <path d="M36 28 H84 C84 48, 66 56, 66 60 C66 64, 84 72, 84 92 H36 C36 72, 54 64, 54 60 C54 56, 36 48, 36 28 Z" fill="#E8F6FF" stroke="#99C7E8" stroke-width="2.5"/>
+                    <path d="M44 40 H76 C73 49, 63 54, 60 56 C57 54, 47 49, 44 40 Z" fill="#F8C246"/>
+                    <path d="M42 90 C44 79, 54 74, 60 72 C66 74, 76 79, 78 90 Z" fill="#F8C246"/>
+                    <line x1="60" y1="56" x2="60" y2="74" stroke="#F8C246" stroke-width="3" stroke-linecap="round"/>
+                </svg>`
+            ];
+
+            return icons[iconIndex % icons.length];
+        }
+
+        // 3. Application State
+        const state = {
+            groupCount: 4,
+            perGroup: 5,
+            cards: [], // { number, group, affirmation, iconIndex, used }
+            isModalOpen: false,
+            synth: null
+        };
+
+        // 4. DOM Elements
+        const groupCountInput = document.getElementById('groupCountInput');
+        const perGroupInput = document.getElementById('perGroupInput');
+        const totalStudentsDisplay = document.getElementById('totalStudentsDisplay');
+        const restartBtn = document.getElementById('restartBtn');
+        const cardsGrid = document.getElementById('cardsGrid');
+        const resultModal = document.getElementById('resultModal');
+        const modalGroupNumber = document.getElementById('modalGroupNumber');
+        const modalAffirmation = document.getElementById('modalAffirmation');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const sparklesContainer = document.getElementById('sparklesContainer');
+
+        // 5. Utility: Fisher-Yates unbiased shuffle
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // 6. Gentle magical chime via Tone.js (wrapped safely)
+        function playMagicSound() {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (!state.synth) {
+                    state.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: {
+                            attack: 0.02,
+                            decay: 0.35,
+                            sustain: 0.08,
+                            release: 0.8
+                        }
+                    }).toDestination();
+                    state.synth.volume.value = -10;
+                }
+                const now = Tone.now();
+                state.synth.triggerAttackRelease('C5', '16n', now);
+                state.synth.triggerAttackRelease('E5', '16n', now + 0.07);
+                state.synth.triggerAttackRelease('G5', '16n', now + 0.14);
+                state.synth.triggerAttackRelease('C6', '8n', now + 0.21);
+            } catch (err) {
+                // Sound is optional; silently ignore if audio context is blocked
+            }
+        }
+
+        // 7. Compute optimal balanced grid columns for clean 16:9 presentation
+        function updateGridColumns(total) {
+            // Responsive balanced column counts depending on total students
+            let lgCols = 5;
+            if (total <= 6) lgCols = total;
+            else if (total <= 12) lgCols = 4;
+            else if (total <= 20) lgCols = 5;
+            else if (total <= 24) lgCols = 6;
+            else if (total <= 25) lgCols = 5;
+            else if (total <= 30) lgCols = 6;
+            else if (total <= 35) lgCols = 7;
+            else if (total <= 48) lgCols = 8;
+            else lgCols = 10;
+
+            cardsGrid.className = 'w-full grid gap-3 sm:gap-4 lg:gap-5';
+
+            // Apply responsive Tailwind column classes dynamically
+            const smCols = Math.min(lgCols, 4);
+            const mdCols = Math.min(lgCols, 5);
+            cardsGrid.style.gridTemplateColumns = `repeat(auto-fill, minmax(0, 1fr))`;
+
+            // Clear inline style and use clean responsive CSS variables
+            cardsGrid.style.removeProperty('grid-template-columns');
+            const colMap = {
+                1: 'grid-cols-1 max-w-xs mx-auto',
+                2: 'grid-cols-2 max-w-lg mx-auto',
+                3: 'grid-cols-2 sm:grid-cols-3 max-w-2xl mx-auto',
+                4: 'grid-cols-2 sm:grid-cols-4 max-w-4xl mx-auto',
+                5: 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5',
+                6: 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6',
+                7: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-7',
+                8: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-8',
+                10: 'grid-cols-4 sm:grid-cols-6 lg:grid-cols-10'
+            };
+            cardsGrid.className = `w-full grid gap-3 sm:gap-4 ${colMap[lgCols] || colMap[5]}`;
+        }
+
+        // 8. Initialize / Regenerate Game with Equal Random Group Distribution
+        function initGame() {
+            let gCount = parseInt(groupCountInput.value, 10);
+            let pGroup = parseInt(perGroupInput.value, 10);
+
+            if (isNaN(gCount) || gCount < 1) gCount = 1;
+            if (gCount > 20) gCount = 20;
+            if (isNaN(pGroup) || pGroup < 1) pGroup = 1;
+            if (pGroup > 20) pGroup = 20;
+
+            // Keep total within a smooth interactive range (max 100)
+            if (gCount * pGroup > 100) {
+                pGroup = Math.max(1, Math.floor(100 / gCount));
+                perGroupInput.value = pGroup;
+            }
+
+            state.groupCount = gCount;
+            state.perGroup = pGroup;
+
+            const total = gCount * pGroup;
+            totalStudentsDisplay.textContent = `${total} оқушы`;
+
+            // Build exact equal group pool: e.g. 4 groups x 5 students = five 1s, five 2s, five 3s, five 4s
+            const groupPool = [];
+            for (let g = 1; g <= gCount; g++) {
+                for (let s = 0; s < pGroup; s++) {
+                    groupPool.push(g);
+                }
+            }
+            const shuffledGroups = shuffleArray(groupPool);
+
+            // Build shuffled affirmation pool minimizing repeats
+            let affirmationPool = [];
+            while (affirmationPool.length < total) {
+                affirmationPool = affirmationPool.concat(shuffleArray(AFFIRMATIONS));
+            }
+
+            // Build shuffled icon indices so the board looks vibrant and varied every restart
+            let iconPool = [];
+            const baseIcons = Array.from({ length: 20 }, (_, i) => i);
+            while (iconPool.length < total) {
+                iconPool = iconPool.concat(shuffleArray(baseIcons));
+            }
+
+            // Assemble cards
+            state.cards = [];
+            for (let i = 0; i < total; i++) {
+                state.cards.push({
+                    number: i + 1,
+                    group: shuffledGroups[i],
+                    affirmation: affirmationPool[i],
+                    iconIndex: iconPool[i],
+                    used: false
+                });
+            }
+
+            closeModal();
+            renderCards();
+        }
+
+        // 9. Render Cards to the Grid
+        function renderCards() {
+            const total = state.cards.length;
+            updateGridColumns(total);
+
+            // Adjust card padding slightly when many cards are displayed so everything fits comfortably
+            const compactMode = total > 25;
+            const artSizeClass = compactMode
+                ? 'w-16 h-16 sm:w-20 sm:h-20'
+                : 'w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28';
+            const padClass = compactMode ? 'p-2.5 sm:p-3' : 'p-3 sm:p-4';
+            const numClass = compactMode ? 'text-base sm:text-lg' : 'text-lg sm:text-xl';
+
+            cardsGrid.innerHTML = '';
+            const fragment = document.createDocumentFragment();
+
+            state.cards.forEach((card, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = index;
+                btn.setAttribute('aria-label', `${card.number}-сурет`);
+                btn.className = `magic-card card-animate-in rounded-3xl ${padClass} flex flex-col items-center justify-between gap-1.5 sm:gap-2 focus:outline-none focus:ring-4 focus:ring-gold-300/60`;
+                btn.style.animationDelay = `${Math.min(index * 18, 450)}ms`;
+
+                if (card.used) {
+                    btn.classList.add('is-used');
+                    btn.disabled = true;
+                }
+
+                btn.innerHTML = `
+                    <div class="card-art ${artSizeClass} flex items-center justify-center pointer-events-none">
+                        ${getMagicIllustration(card.iconIndex, `${index}_${card.iconIndex}`)}
+                    </div>
+                    <span class="${numClass} font-black text-cocoa-700 leading-none pointer-events-none">
+                        ${card.number}
+                    </span>
+                `;
+
+                btn.addEventListener('click', () => handleCardClick(index, btn));
+                fragment.appendChild(btn);
+            });
+
+            cardsGrid.appendChild(fragment);
+        }
+
+        // 10. Handle Card Selection
+        function handleCardClick(index, cardElement) {
+            const card = state.cards[index];
+            if (!card || card.used || state.isModalOpen) return;
+
+            // Mark immediately so double-clicks cannot trigger twice
+            card.used = true;
+            cardElement.classList.add('is-opening');
+
+            playMagicSound();
+
+            // Brief scale/glow animation before revealing the modal
+            setTimeout(() => {
+                cardElement.classList.remove('is-opening');
+                cardElement.classList.add('is-used');
+                cardElement.disabled = true;
+                openModal(card.group, card.affirmation);
+            }, 220);
+        }
+
+        // 11. Modal Sparkles Generator
+        function createSparkles() {
+            sparklesContainer.innerHTML = '';
+            const colors = ['#FFE27A', '#FFFFFF', '#F7C242', '#FFF4C2'];
+            const count = 24;
+
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'sparkle-particle';
+                const size = 10 + Math.random() * 18;
+                const left = 10 + Math.random() * 80;
+                const top = 15 + Math.random() * 75;
+                const dur = (2.1 + Math.random() * 1.8).toFixed(2);
+                const delay = (Math.random() * 1.8).toFixed(2);
+                const color = colors[i % colors.length];
+
+                el.style.left = `${left}%`;
+                el.style.top = `${top}%`;
+                el.style.width = `${size}px`;
+                el.style.height = `${size}px`;
+                el.style.setProperty('--dur', `${dur}s`);
+                el.style.setProperty('--delay', `${delay}s`);
+
+                el.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="${color}" class="w-full h-full drop-shadow">
+                        <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+                    </svg>
+                `;
+                sparklesContainer.appendChild(el);
+            }
+        }
+
+        // 12. Open & Close Result Modal
+        function openModal(groupNum, affirmationText) {
+            state.isModalOpen = true;
+            modalGroupNumber.textContent = `${groupNum}-топ`;
+            modalAffirmation.textContent = affirmationText;
+            createSparkles();
+            resultModal.classList.add('is-open');
+        }
+
+        function closeModal() {
+            state.isModalOpen = false;
+            resultModal.classList.remove('is-open');
+        }
+
+        // 13. Event Listeners
+        groupCountInput.addEventListener('input', () => {
+            if (groupCountInput.value !== '') initGame();
+        });
+        perGroupInput.addEventListener('input', () => {
+            if (perGroupInput.value !== '') initGame();
+        });
+
+        // Ensure valid bounds when input loses focus
+        groupCountInput.addEventListener('blur', () => {
+            let val = parseInt(groupCountInput.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 20) val = 20;
+            groupCountInput.value = val;
+            initGame();
+        });
+        perGroupInput.addEventListener('blur', () => {
+            let val = parseInt(perGroupInput.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 20) val = 20;
+            perGroupInput.value = val;
+            initGame();
+        });
+
+        restartBtn.addEventListener('click', () => {
+            initGame();
+        });
+
+        closeModalBtn.addEventListener('click', closeModal);
+
+        // Close modal if user clicks outside the modal box
+        resultModal.addEventListener('click', (e) => {
+            if (e.target === resultModal) {
+                closeModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && state.isModalOpen) {
+                closeModal();
+            }
+        });
+
+        // Start game on load
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
